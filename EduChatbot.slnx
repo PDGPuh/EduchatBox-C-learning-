@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EduChatbot.Core/EduChatbot.Core.csproj" />
+    <Project Path="src/EduChatbot.Server/EduChatbot.Server.csproj" />
+    <Project Path="src/EduChatbot.WPF/EduChatbot.WPF.csproj" />
+  </Folder>
+</Solution>
