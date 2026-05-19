@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - EduChatbot</title>
+    <!-- Tailwind CSS (CDN for quick setup) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Google Fonts: Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #F8F9FA; /* WPF App Background */
+        }
+        
+        .pastel-sidebar {
+            background-color: #FFFFFF;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 1rem; /* 16px */
+            color: #6C757D;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item:hover {
+            background-color: #F8F9FA;
+            color: #495057;
+        }
+
+        .nav-item.active {
+            background-color: #E8F0FE; /* Cute blue */
+            color: #4285F4;
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            font-size: 1.25rem;
+            margin-right: 0.75rem;
+        }
+        
+        .main-content {
+            height: 100vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800">
+    <!-- Sidebar -->
+    <aside class="w-64 pastel-sidebar shadow-md flex flex-col justify-between z-10">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-500">
+                    <i class="fa-solid fa-robot text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-gray-800 tracking-tight">EduChatbot</h1>
+            </div>
+
+            <nav class="flex flex-col gap-1">
+                <a href="@Url.Action("Index", "Chat")" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Chat" ? "active" : "")">
+                    <i class="fa-solid fa-comment-dots nav-icon"></i>
+                    <span>Trò chuyện</span>
+                </a>
+                <a href="@Url.Action("Index", "Home")" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" ? "active" : "")">
+                    <i class="fa-solid fa-file-alt nav-icon"></i>
+                    <span>Tài liệu</span>
+                </a>
+                <a href="@Url.Action("Index", "Dashboard")" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <i class="fa-solid fa-chart-pie nav-icon"></i>
+                    <span>Đánh giá</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="p-6 text-center">
+            <img src="/images/mascot.png" alt="Mascot" class="w-24 h-24 mx-auto mb-4 drop-shadow-md hidden" id="layoutMascot" onerror="this.style.display='none'" onload="this.style.display='block'" />
+            <p class="text-xs text-gray-400">EduChatbot MVC &copy; 2026</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 main-content p-6">
+        @RenderBody()
+    </main>
+
+    <!-- SignalR for real-time progress -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

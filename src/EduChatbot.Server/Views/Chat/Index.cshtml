@@ -1,0 +1,255 @@
+@{
+    ViewData["Title"] = "Trò chuyện";
+}
+
+<div class="h-full flex flex-col bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+    <!-- Chat Header -->
+    <div class="bg-white border-b border-gray-100 p-4 flex items-center justify-between z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center">
+                <img src="/images/mascot.png" alt="Bot" class="w-10 h-10 drop-shadow-sm" onerror="this.style.display='none'" />
+            </div>
+            <div>
+                <h3 class="font-bold text-gray-800 text-lg">EduChatbot</h3>
+                <p class="text-xs text-green-500 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span> Đang trực tuyến</p>
+            </div>
+        </div>
+        <div>
+            <select id="sessionSelect" class="bg-gray-50 border border-gray-200 text-gray-700 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-100" onchange="loadSession(this.value)">
+                <option value="0">--- Phiên hội thoại mới ---</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="chatMessages" class="flex-1 p-6 overflow-y-auto bg-gray-50 flex flex-col gap-4 relative">
+        <!-- Empty State -->
+        <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <img src="/images/empty_chat.png" alt="Bắt đầu trò chuyện" class="w-48 h-48 opacity-80" onerror="this.style.display='none'" />
+            <h2 class="text-2xl font-bold text-gray-800 mt-4">Chào bạn!</h2>
+            <p class="text-gray-500 text-center max-w-md mt-2">Hôm nay bạn muốn học gì? Hãy gửi câu hỏi cho tôi và tôi sẽ sử dụng kho tài liệu để giải đáp.</p>
+        </div>
+    </div>
+
+    <!-- Typing Indicator -->
+    <div id="typingIndicator" class="bg-gray-50 px-6 py-2 hidden">
+        <p class="text-sm text-gray-500 italic flex items-center gap-2">
+            <i class="fa-solid fa-spinner fa-spin text-blue-500"></i> Bot đang suy nghĩ...
+        </p>
+    </div>
+
+    <!-- Chat Input -->
+    <div class="bg-white p-4 border-t border-gray-100">
+        <div class="flex gap-3">
+            <input type="text" id="messageInput" placeholder="Nhập câu hỏi của bạn..." class="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-blue-100" onkeypress="if(event.key === 'Enter') sendMessage()" />
+            <button onclick="sendMessage()" class="bg-blue-500 hover:bg-blue-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-md shadow-blue-200 transition-all">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentSessionId = 0;
+        let hubConnection = null;
+        let pendingMessage = "";
+        let currentBotMessageDiv = null;
+
+        // Message rendering
+        function appendUserMessage(content) {
+            const chatMessages = document.getElementById('chatMessages');
+            document.getElementById('emptyState').classList.add('hidden');
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = "self-end max-w-2xl bg-blue-500 text-white p-4 rounded-2xl rounded-tr-sm shadow-sm";
+            bubbleDiv.innerHTML = `<div class="whitespace-pre-wrap">${content}</div>`;
+            
+            chatMessages.appendChild(bubbleDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function createBotMessage() {
+            const chatMessages = document.getElementById('chatMessages');
+            document.getElementById('emptyState').classList.add('hidden');
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = "self-start max-w-2xl bg-white border border-gray-100 text-gray-800 p-4 rounded-2xl rounded-tl-sm shadow-sm";
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = "whitespace-pre-wrap";
+            bubbleDiv.appendChild(contentDiv);
+            
+            chatMessages.appendChild(bubbleDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            currentBotMessageDiv = contentDiv;
+            return bubbleDiv;
+        }
+
+        async function loadSessions() {
+            try {
+                const res = await fetch('/api/chat/sessions');
+                const sessions = await res.json();
+                const select = document.getElementById('sessionSelect');
+                
+                sessions.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.id;
+                    const date = new Date(s.createdAt).toLocaleDateString('vi-VN');
+                    option.textContent = `Phiên ${s.id} (${date})`;
+                    select.appendChild(option);
+                });
+            } catch (err) {
+                console.error("Lỗi tải danh sách phiên:", err);
+            }
+        }
+
+        async function loadSession(id) {
+            currentSessionId = parseInt(id);
+            const chatMessages = document.getElementById('chatMessages');
+            
+            // Clear messages except empty state
+            Array.from(chatMessages.children).forEach(child => {
+                if (child.id !== 'emptyState') child.remove();
+            });
+
+            if (currentSessionId === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/chat/sessions/${currentSessionId}/messages`);
+                const messages = await res.json();
+                
+                if (messages.length > 0) {
+                    messages.forEach(m => {
+                        if (m.role === 'user') {
+                            appendUserMessage(m.content);
+                        } else {
+                            const botBubble = createBotMessage();
+                            currentBotMessageDiv.innerHTML = m.content;
+                            
+                            if (m.sourcesJson) {
+                                try {
+                                    const sources = JSON.parse(m.sourcesJson);
+                                    if (sources && sources.length > 0) {
+                                        let htmlContent = `<div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-400">`;
+                                        htmlContent += `<p class="font-bold mb-1"><i class="fa-solid fa-book"></i> Nguồn tham khảo:</p><ul class="list-disc pl-4 space-y-1">`;
+                                        sources.forEach(s => {
+                                            const score = s.relevanceScore || s.score;
+                                            const displayScore = score ? (score * 100).toFixed(1) : "0";
+                                            htmlContent += `<li>${s.documentName || s.fileName} <span class="opacity-75">(${displayScore}%)</span></li>`;
+                                        });
+                                        htmlContent += `</ul></div>`;
+                                        botBubble.innerHTML += htmlContent;
+                                    }
+                                } catch(e) {}
+                            }
+                        }
+                    });
+                } else {
+                    document.getElementById('emptyState').classList.remove('hidden');
+                }
+                
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } catch (err) {
+                console.error("Lỗi tải tin nhắn:", err);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (!message || !hubConnection) return;
+
+            input.value = '';
+            appendUserMessage(message);
+            document.getElementById('typingIndicator').classList.remove('hidden');
+
+            try {
+                if (currentSessionId === 0) {
+                    pendingMessage = message;
+                    await hubConnection.invoke("CreateSession");
+                } else {
+                    createBotMessage();
+                    await hubConnection.invoke("SendMessage", currentSessionId, message);
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('typingIndicator').classList.add('hidden');
+                const botBubble = createBotMessage();
+                currentBotMessageDiv.innerHTML = "❌ Lỗi kết nối đến server.";
+            }
+        }
+
+        // Initialize SignalR
+        async function initChat() {
+            hubConnection = new signalR.HubConnectionBuilder()
+                .withUrl("/hubs/chat")
+                .withAutomaticReconnect()
+                .build();
+
+            hubConnection.on("SessionCreated", async (id, title) => {
+                currentSessionId = id;
+                const select = document.getElementById('sessionSelect');
+                const option = document.createElement('option');
+                option.value = currentSessionId;
+                option.textContent = `Phiên ${currentSessionId} (Vừa tạo)`;
+                select.appendChild(option);
+                select.value = currentSessionId;
+
+                if (pendingMessage) {
+                    const msg = pendingMessage;
+                    pendingMessage = "";
+                    createBotMessage();
+                    await hubConnection.invoke("SendMessage", currentSessionId, msg);
+                }
+            });
+
+            hubConnection.on("ReceiveToken", (token) => {
+                document.getElementById('typingIndicator').classList.add('hidden');
+                if (currentBotMessageDiv) {
+                    currentBotMessageDiv.innerHTML += token;
+                    const chatMessages = document.getElementById('chatMessages');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            });
+
+            hubConnection.on("MessageComplete", (sourcesJson) => {
+                document.getElementById('typingIndicator').classList.add('hidden');
+                if (currentBotMessageDiv && sourcesJson) {
+                    try {
+                        const sources = JSON.parse(sourcesJson);
+                        if (sources && sources.length > 0) {
+                            let htmlContent = `<div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-400">`;
+                            htmlContent += `<p class="font-bold mb-1"><i class="fa-solid fa-book"></i> Nguồn tham khảo:</p><ul class="list-disc pl-4 space-y-1">`;
+                            sources.forEach(s => {
+                                const displayScore = s.score ? (s.score * 100).toFixed(1) : "0";
+                                htmlContent += `<li>${s.documentName || s.fileName} <span class="opacity-75">(${displayScore}%)</span></li>`;
+                            });
+                            htmlContent += `</ul></div>`;
+                            currentBotMessageDiv.parentElement.innerHTML += htmlContent;
+                        }
+                    } catch (e) {}
+                    
+                    const chatMessages = document.getElementById('chatMessages');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            });
+
+            hubConnection.on("Error", (errMsg) => {
+                document.getElementById('typingIndicator').classList.add('hidden');
+                if (!currentBotMessageDiv) createBotMessage();
+                currentBotMessageDiv.innerHTML += `<br/>❌ ${errMsg}`;
+            });
+
+            await hubConnection.start();
+            await loadSessions();
+        }
+
+        // Run init
+        initChat();
+    </script>
+}

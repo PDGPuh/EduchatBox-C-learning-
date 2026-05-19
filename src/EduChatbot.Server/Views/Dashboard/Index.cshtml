@@ -1,0 +1,171 @@
+@{
+    ViewData["Title"] = "Đánh giá Benchmark";
+}
+
+<div class="h-full flex flex-col max-w-6xl mx-auto">
+    <div class="flex justify-between items-end mb-8">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-800 tracking-tight">Đánh giá Mô hình (RAGAS)</h2>
+            <p class="text-gray-500 mt-2">Chạy bộ câu hỏi kiểm thử và xem điểm số tự động để tối ưu hệ thống RAG.</p>
+        </div>
+        <button onclick="startBenchmark()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl px-6 py-3 shadow-md shadow-blue-200 transition-all flex items-center gap-2">
+            <i class="fa-solid fa-play"></i> Bắt đầu Benchmark
+        </button>
+    </div>
+
+    <!-- Status Banner -->
+    <div id="benchmarkStatus" class="bg-blue-50 text-blue-700 p-4 rounded-2xl mb-6 hidden border border-blue-100 flex items-center gap-3">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <span id="benchmarkStatusText" class="font-medium">Đang chạy benchmark...</span>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="grid grid-cols-4 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+            <p class="text-gray-400 text-sm font-semibold mb-2">Độ trung thực</p>
+            <h3 id="scoreFaithfulness" class="text-4xl font-black text-blue-500">0.0</h3>
+        </div>
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+            <p class="text-gray-400 text-sm font-semibold mb-2">Độ liên quan</p>
+            <h3 id="scoreRelevancy" class="text-4xl font-black text-blue-500">0.0</h3>
+        </div>
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
+            <p class="text-gray-400 text-sm font-semibold mb-2">Độ chính xác ngữ cảnh</p>
+            <h3 id="scorePrecision" class="text-4xl font-black text-blue-500">0.0</h3>
+        </div>
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-blue-50 opacity-50"></div>
+            <p class="text-gray-500 text-sm font-bold mb-2 relative z-10">TỔNG ĐIỂM (OVERALL)</p>
+            <h3 id="scoreOverall" class="text-5xl font-black text-blue-600 relative z-10">0.0</h3>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mb-8 flex-1">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Biểu đồ Lịch sử Đánh giá</h3>
+        <div class="relative h-64 w-full">
+            <canvas id="benchmarkChart"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let benchmarkChart = null;
+
+        async function startBenchmark() {
+            try {
+                const res = await fetch('/api/benchmark/start', { method: 'POST' });
+                const result = await res.json();
+                
+                const statusDiv = document.getElementById('benchmarkStatus');
+                const statusText = document.getElementById('benchmarkStatusText');
+                
+                statusDiv.classList.remove('hidden');
+                statusText.textContent = result.message || 'Đang chuẩn bị chạy benchmark...';
+            } catch (err) {
+                alert("Lỗi khi khởi động benchmark.");
+            }
+        }
+
+        async function loadSummary() {
+            try {
+                const res = await fetch('/api/benchmark/summary');
+                const runs = await res.json();
+                
+                if (runs.length === 0) return;
+
+                // Update Cards with latest run
+                const latest = runs[0];
+                document.getElementById('scoreFaithfulness').textContent = latest.avgFaithfulness.toFixed(2);
+                document.getElementById('scoreRelevancy').textContent = latest.avgAnswerRelevancy.toFixed(2);
+                document.getElementById('scorePrecision').textContent = latest.avgContextPrecision.toFixed(2);
+                document.getElementById('scoreOverall').textContent = latest.overallScore.toFixed(2);
+
+                // Draw Chart
+                updateChart(runs);
+            } catch (err) {
+                console.error("Lỗi tải summary:", err);
+            }
+        }
+
+        function updateChart(runs) {
+            // reverse to show chronological order
+            const chronological = [...runs].reverse();
+            const labels = chronological.map(r => r.name);
+            const dataOverall = chronological.map(r => r.overallScore);
+
+            const ctx = document.getElementById('benchmarkChart').getContext('2d');
+            
+            if (benchmarkChart) {
+                benchmarkChart.destroy();
+            }
+
+            benchmarkChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Tổng điểm (Overall)',
+                        data: dataOverall,
+                        borderColor: '#3B82F6', // blue-500
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#3B82F6',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1,
+                            grid: {
+                                color: '#F3F4F6'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // SignalR connection for job progress
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/progress")
+            .build();
+
+        connection.on("JobProgress", function (jobId, progress, status) {
+            const statusDiv = document.getElementById('benchmarkStatus');
+            const statusText = document.getElementById('benchmarkStatusText');
+            
+            statusDiv.classList.remove('hidden');
+            statusText.textContent = `Job ${jobId}: ${progress}% - ${status}`;
+            
+            if (progress === 100) {
+                setTimeout(() => {
+                    statusDiv.classList.add('hidden');
+                    loadSummary();
+                }, 2000);
+            }
+        });
+
+        connection.start().catch(err => console.error(err));
+
+        // Initial load
+        loadSummary();
+    </script>
+}

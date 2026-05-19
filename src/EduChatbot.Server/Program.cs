@@ -47,6 +47,9 @@ builder.Services.AddHostedService<BenchmarkWorker>();
 builder.Services.AddCors(opt => opt.AddDefaultPolicy(p =>
     p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
+// MVC
+builder.Services.AddControllersWithViews();
+
 var app = builder.Build();
 
 // Ensure uploads dir exists
@@ -62,6 +65,12 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors();
+app.UseStaticFiles(); // Added for MVC static files
+
+// ---- MVC Endpoints ----
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // ---- API Endpoints ----
 
