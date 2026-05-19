@@ -34,8 +34,8 @@ public partial class DashboardView : UserControl, INotifyPropertyChanged
         set { _xAxes = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(XAxes))); }
     }
 
-    public Axis[] YAxes { get; set; } = { new Axis { MinLimit = 0, MaxLimit = 1, LabelsPaint = new SolidColorPaint(SKColors.LightSlateGray) } };
-    public SolidColorPaint LegendTextPaint { get; set; } = new SolidColorPaint(SKColors.LightSlateGray);
+    public Axis[] YAxes { get; set; } = { new Axis { MinLimit = 0, MaxLimit = 1, LabelsPaint = new SolidColorPaint(SKColors.SlateGray) } };
+    public SolidColorPaint LegendTextPaint { get; set; } = new SolidColorPaint(SKColors.SlateGray);
 
     public DashboardView()
     {
@@ -132,7 +132,7 @@ public partial class DashboardView : UserControl, INotifyPropertyChanged
                     new Axis 
                     { 
                         Labels = names, 
-                        LabelsPaint = new SolidColorPaint(SKColors.LightSlateGray) 
+                        LabelsPaint = new SolidColorPaint(SKColors.SlateGray) 
                     } 
                 };
             });

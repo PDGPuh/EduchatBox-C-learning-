@@ -5,15 +5,16 @@
         Title="EduChatbot — Chatbot Hỏi Đáp Tài Liệu Môn Học"
         Height="750" Width="1200" MinHeight="600" MinWidth="900"
         WindowStartupLocation="CenterScreen"
-        Background="#0f172a">
+        Background="{StaticResource AppBackground}">
 
     <Window.Resources>
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#94a3b8"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,14"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -21,13 +22,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="8" Margin="6,2" Padding="{TemplateBinding Padding}">
+                                CornerRadius="12" Margin="12,4" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1e293b"/>
-                                <Setter Property="Foreground" Value="#e2e8f0"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#f1f5f9"/>
+                                <Setter Property="Foreground" Value="{StaticResource PrimaryAccent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -36,60 +37,62 @@
         </Style>
 
         <Style x:Key="NavButtonActive" TargetType="Button" BasedOn="{StaticResource NavButton}">
-            <Setter Property="Background" Value="#1e3a5f"/>
-            <Setter Property="Foreground" Value="#60a5fa"/>
+            <Setter Property="Background" Value="{StaticResource SecondaryAccent}"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryAccent}"/>
         </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="260"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0" Background="#111827" BorderBrush="#1f2937" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderLight}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <!-- Logo -->
-                <Border DockPanel.Dock="Top" Padding="16,20,16,16">
+                <!-- Logo & Mascot -->
+                <Border DockPanel.Dock="Top" Padding="20,24,20,16">
                     <StackPanel>
-                        <TextBlock Text="🎓 EduChatbot" FontSize="20" FontWeight="Bold"
-                                   Foreground="#60a5fa" FontFamily="Segoe UI"/>
-                        <TextBlock Text="Lập trình C" FontSize="12" Foreground="#64748b"
-                                   Margin="0,4,0,0" FontFamily="Segoe UI"/>
+                        <!-- Mascot Image -->
+                        <Border CornerRadius="20" Width="72" Height="72" HorizontalAlignment="Center" Margin="0,0,0,12" Background="#f8fafc" BorderBrush="{StaticResource BorderLight}" BorderThickness="1">
+                            <Image Source="/Assets/mascot.png" Stretch="UniformToFill" Margin="8"/>
+                        </Border>
+                        <TextBlock Text="EduChatbot" FontSize="22" FontWeight="Bold"
+                                   Foreground="{StaticResource PrimaryAccent}" FontFamily="Segoe UI" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Lập trình C" FontSize="13" Foreground="{StaticResource TextMuted}"
+                                   Margin="0,4,0,0" FontFamily="Segoe UI" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
 
-                <Border DockPanel.Dock="Top" Height="1" Background="#1f2937" Margin="16,0"/>
-
                 <!-- Navigation -->
-                <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                    <TextBlock Text="QUẢN LÝ" FontSize="10" Foreground="#475569"
-                               Margin="22,12,0,6" FontWeight="SemiBold" FontFamily="Segoe UI"/>
+                <StackPanel DockPanel.Dock="Top" Margin="0,16,0,0">
+                    <TextBlock Text="QUẢN LÝ" FontSize="11" Foreground="{StaticResource TextMuted}"
+                               Margin="28,12,0,8" FontWeight="Bold" FontFamily="Segoe UI"/>
                     <Button x:Name="BtnDocuments" Content="📄  Tài liệu" Style="{StaticResource NavButton}"
                             Click="BtnDocuments_Click"/>
 
-                    <TextBlock Text="HỎI ĐÁP" FontSize="10" Foreground="#475569"
-                               Margin="22,16,0,6" FontWeight="SemiBold" FontFamily="Segoe UI"/>
+                    <TextBlock Text="HỎI ĐÁP" FontSize="11" Foreground="{StaticResource TextMuted}"
+                               Margin="28,20,0,8" FontWeight="Bold" FontFamily="Segoe UI"/>
                     <Button x:Name="BtnChat" Content="💬  Chat" Style="{StaticResource NavButton}"
                             Click="BtnChat_Click"/>
 
-                    <TextBlock Text="NGHIÊN CỨU" FontSize="10" Foreground="#475569"
-                               Margin="22,16,0,6" FontWeight="SemiBold" FontFamily="Segoe UI"/>
+                    <TextBlock Text="NGHIÊN CỨU" FontSize="11" Foreground="{StaticResource TextMuted}"
+                               Margin="28,20,0,8" FontWeight="Bold" FontFamily="Segoe UI"/>
                     <Button x:Name="BtnDashboard" Content="📊  Dashboard" Style="{StaticResource NavButton}"
                             Click="BtnDashboard_Click"/>
                 </StackPanel>
 
                 <!-- Server Status -->
-                <Border DockPanel.Dock="Bottom" Padding="16,12" Background="#0c111b">
+                <Border DockPanel.Dock="Bottom" Padding="20,16" Background="#f8fafc" BorderBrush="{StaticResource BorderLight}" BorderThickness="0,1,0,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#22c55e" Margin="0,0,8,0"/>
+                            <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="#22c55e" Margin="0,0,8,0"/>
                             <TextBlock x:Name="StatusText" Text="Server: Connected"
-                                       FontSize="11" Foreground="#64748b" FontFamily="Segoe UI"/>
+                                       FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" FontFamily="Segoe UI"/>
                         </StackPanel>
-                        <TextBlock Text="localhost:5050" FontSize="10" Foreground="#374151"
-                                   Margin="16,2,0,0" FontFamily="Segoe UI"/>
+                        <TextBlock Text="localhost:5050" FontSize="11" Foreground="{StaticResource TextMuted}"
+                                   Margin="18,4,0,0" FontFamily="Segoe UI"/>
                     </StackPanel>
                 </Border>
 
@@ -98,7 +101,7 @@
         </Border>
 
         <!-- Main Content -->
-        <Border Grid.Column="1" Background="#0f172a">
+        <Border Grid.Column="1" Background="{StaticResource AppBackground}">
             <ContentControl x:Name="MainContent"/>
         </Border>
     </Grid>

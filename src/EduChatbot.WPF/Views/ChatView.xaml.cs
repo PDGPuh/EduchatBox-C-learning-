@@ -18,21 +18,6 @@ public partial class ChatView : UserControl
     {
         InitializeComponent();
         _ = ConnectAndCreateSession();
-        AddWelcomeMessage();
-    }
-
-    private void AddWelcomeMessage()
-    {
-        AddBotBubble("Xin chào! 👋 Tôi là chatbot hỏi đáp môn **Lập trình C**.\n\n" +
-                      "Bạn có thể hỏi tôi về:\n" +
-                      "• Biến và kiểu dữ liệu\n" +
-                      "• Vòng lặp, điều kiện\n" +
-                      "• Hàm, đệ quy\n" +
-                      "• Mảng, chuỗi\n" +
-                      "• Con trỏ, cấp phát bộ nhớ\n" +
-                      "• Cấu trúc (struct)\n" +
-                      "• File I/O\n\n" +
-                      "Hãy đặt câu hỏi nhé! 🎓");
     }
 
     private async Task ConnectAndCreateSession()
@@ -128,27 +113,28 @@ public partial class ChatView : UserControl
     private async void BtnNewSession_Click(object sender, RoutedEventArgs e)
     {
         MessagesPanel.Children.Clear();
-        AddWelcomeMessage();
+        EmptyStatePanel.Visibility = Visibility.Visible;
         if (_chatHub?.State == HubConnectionState.Connected)
             await _chatHub.InvokeAsync("CreateSession");
     }
 
     private void AddUserBubble(string text)
     {
+        EmptyStatePanel.Visibility = Visibility.Collapsed;
         var border = new Border
         {
-            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#312e81")),
-            CornerRadius = new CornerRadius(12, 12, 4, 12),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(120, 6, 0, 6),
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#eff6ff")), // Pastel Blue
+            CornerRadius = new CornerRadius(20, 20, 4, 20),
+            Padding = new Thickness(18, 12, 18, 12),
+            Margin = new Thickness(100, 8, 0, 8),
             HorizontalAlignment = HorizontalAlignment.Right
         };
 
         border.Child = new TextBlock
         {
             Text = text,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#e2e8f0")),
-            FontSize = 14,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1e3a8a")),
+            FontSize = 15,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new FontFamily("Segoe UI")
         };
@@ -159,20 +145,34 @@ public partial class ChatView : UserControl
 
     private void AddBotBubble(string text)
     {
+        EmptyStatePanel.Visibility = Visibility.Collapsed;
         var border = new Border
         {
-            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1e293b")),
-            CornerRadius = new CornerRadius(12, 12, 12, 4),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 6, 120, 6),
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ffffff")),
+            BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#e2e8f0")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(20, 20, 20, 4),
+            Padding = new Thickness(18, 12, 18, 12),
+            Margin = new Thickness(0, 8, 100, 8),
             HorizontalAlignment = HorizontalAlignment.Left
         };
+
+        // Add soft shadow
+        var shadow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 15,
+            ShadowDepth = 2,
+            Direction = 270,
+            Color = (Color)ColorConverter.ConvertFromString("#1e293b"),
+            Opacity = 0.04
+        };
+        border.Effect = shadow;
 
         border.Child = new TextBlock
         {
             Text = text,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#cbd5e1")),
-            FontSize = 14,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#334155")),
+            FontSize = 15,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new FontFamily("Segoe UI")
         };
@@ -183,20 +183,33 @@ public partial class ChatView : UserControl
 
     private TextBlock AddStreamingBotBubble()
     {
+        EmptyStatePanel.Visibility = Visibility.Collapsed;
         var border = new Border
         {
-            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1e293b")),
-            CornerRadius = new CornerRadius(12, 12, 12, 4),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 6, 120, 6),
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ffffff")),
+            BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#e2e8f0")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(20, 20, 20, 4),
+            Padding = new Thickness(18, 12, 18, 12),
+            Margin = new Thickness(0, 8, 100, 8),
             HorizontalAlignment = HorizontalAlignment.Left
         };
+        
+        var shadow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 15,
+            ShadowDepth = 2,
+            Direction = 270,
+            Color = (Color)ColorConverter.ConvertFromString("#1e293b"),
+            Opacity = 0.04
+        };
+        border.Effect = shadow;
 
         var tb = new TextBlock
         {
             Text = "▌",
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#cbd5e1")),
-            FontSize = 14,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#334155")),
+            FontSize = 15,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new FontFamily("Segoe UI")
         };
@@ -213,21 +226,33 @@ public partial class ChatView : UserControl
         {
             Header = "📚 Nguồn tài liệu tham khảo",
             Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#64748b")),
-            FontSize = 12,
-            Margin = new Thickness(0, 2, 120, 8),
-            FontFamily = new FontFamily("Segoe UI")
+            FontSize = 13,
+            Margin = new Thickness(0, 4, 100, 12),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontWeight = FontWeights.SemiBold
+        };
+
+        var border = new Border
+        {
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#f8fafc")),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            Margin = new Thickness(0, 8, 0, 0),
+            BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#e2e8f0")),
+            BorderThickness = new Thickness(1)
         };
 
         var tb = new TextBlock
         {
             Text = sourcesJson.Replace("[", "").Replace("]", "").Replace("{", "").Replace("}", "\n"),
             Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#475569")),
-            FontSize = 11,
+            FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new FontFamily("Consolas")
         };
 
-        expander.Content = tb;
+        border.Child = tb;
+        expander.Content = border;
         MessagesPanel.Children.Add(expander);
     }
 }
