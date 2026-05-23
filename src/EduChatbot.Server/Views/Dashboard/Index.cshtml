@@ -2,56 +2,202 @@
     ViewData["Title"] = "Đánh giá Benchmark";
 }
 
-<div class="h-full flex flex-col max-w-6xl mx-auto">
-    <div class="flex justify-between items-end mb-8">
+<div class="h-full flex flex-col max-w-7xl mx-auto space-y-8 pb-12">
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
         <div>
-            <h2 class="text-3xl font-bold text-gray-800 tracking-tight">Đánh giá Mô hình (RAGAS)</h2>
-            <p class="text-gray-500 mt-2">Chạy bộ câu hỏi kiểm thử và xem điểm số tự động để tối ưu hệ thống RAG.</p>
+            <h2 class="text-3xl font-extrabold text-gray-800 tracking-tight flex items-center gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-200">
+                    <i class="fa-solid fa-chart-line text-lg"></i>
+                </span>
+                Phân tích & Đánh giá RBL
+            </h2>
+            <p class="text-gray-500 mt-2 text-sm">Hệ thống đo lường hiệu năng RAGAS chéo giữa các chiến lược chunking, mô hình embedding và Fine-tuned.</p>
         </div>
-        <button onclick="startBenchmark()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl px-6 py-3 shadow-md shadow-blue-200 transition-all flex items-center gap-2">
-            <i class="fa-solid fa-play"></i> Bắt đầu Benchmark
-        </button>
+        <div>
+            <button onclick="startBenchmark()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl px-6 py-4 shadow-lg shadow-blue-100 transition-all flex items-center gap-2 hover:-translate-y-0.5 active:translate-y-0">
+                <i class="fa-solid fa-play"></i> Bắt đầu Benchmark Chéo
+            </button>
+        </div>
     </div>
 
     <!-- Status Banner -->
-    <div id="benchmarkStatus" class="bg-blue-50 text-blue-700 p-4 rounded-2xl mb-6 hidden border border-blue-100 flex items-center gap-3">
-        <i class="fa-solid fa-spinner fa-spin"></i>
-        <span id="benchmarkStatusText" class="font-medium">Đang chạy benchmark...</span>
-    </div>
-
-    <!-- Overview Cards -->
-    <div class="grid grid-cols-4 gap-6 mb-8">
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
-            <p class="text-gray-400 text-sm font-semibold mb-2">Độ trung thực</p>
-            <h3 id="scoreFaithfulness" class="text-4xl font-black text-blue-500">0.0</h3>
+    <div id="benchmarkStatus" class="bg-blue-50 text-blue-700 p-5 rounded-3xl hidden border border-blue-100 flex items-center gap-4 animate-pulse shadow-sm">
+        <div class="w-10 h-10 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
+            <i class="fa-solid fa-spinner fa-spin text-lg"></i>
         </div>
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
-            <p class="text-gray-400 text-sm font-semibold mb-2">Độ liên quan</p>
-            <h3 id="scoreRelevancy" class="text-4xl font-black text-blue-500">0.0</h3>
-        </div>
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center">
-            <p class="text-gray-400 text-sm font-semibold mb-2">Độ chính xác ngữ cảnh</p>
-            <h3 id="scorePrecision" class="text-4xl font-black text-blue-500">0.0</h3>
-        </div>
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center relative overflow-hidden">
-            <div class="absolute inset-0 bg-blue-50 opacity-50"></div>
-            <p class="text-gray-500 text-sm font-bold mb-2 relative z-10">TỔNG ĐIỂM (OVERALL)</p>
-            <h3 id="scoreOverall" class="text-5xl font-black text-blue-600 relative z-10">0.0</h3>
+        <div class="flex-1">
+            <p id="benchmarkStatusText" class="font-bold text-sm">Đang chuẩn bị chạy benchmark...</p>
+            <div class="w-full bg-blue-100 rounded-full h-2 mt-2">
+                <div id="benchmarkProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
         </div>
     </div>
 
-    <!-- Chart -->
-    <div class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mb-8 flex-1">
-        <h3 class="text-lg font-bold text-gray-800 mb-4">Biểu đồ Lịch sử Đánh giá</h3>
-        <div class="relative h-64 w-full">
-            <canvas id="benchmarkChart"></canvas>
+    <!-- Overview Performance Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Best Config Card -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center gap-4 relative overflow-hidden">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-medal"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-wider">Cấu hình Tốt nhất</p>
+                <h3 id="bestConfig" class="text-base font-extrabold text-gray-800 truncate mt-1">-</h3>
+            </div>
+        </div>
+        <!-- Score Faithfulness Card -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-gauge-high"></i>
+            </div>
+            <div>
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-wider">Điểm Overall Cao nhất</p>
+                <h3 id="scoreOverall" class="text-2xl font-black text-blue-600 mt-1">0.00</h3>
+            </div>
+        </div>
+        <!-- Status Evaluated Card -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-500 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-microscope"></i>
+            </div>
+            <div>
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-wider">Tổng cấu hình thử nghiệm</p>
+                <h3 id="totalConfigs" class="text-2xl font-black text-purple-600 mt-1">0</h3>
+            </div>
+        </div>
+        <!-- Latency Card -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-stopwatch"></i>
+            </div>
+            <div>
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-wider">Câu hỏi kiểm thử</p>
+                <h3 id="totalQuestions" class="text-2xl font-black text-orange-600 mt-1">0</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparative Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Embedding Models Chart -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col h-[350px]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wide">So sánh Mô hình Embedding</h3>
+                <span class="text-xs text-gray-400">Điểm RAGAS</span>
+            </div>
+            <div class="relative flex-1 min-h-0">
+                <canvas id="embeddingChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chunking Strategies Chart -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col h-[350px]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wide">Hiệu quả Chiến lược Chunking</h3>
+                <span class="text-xs text-gray-400">Overall Score</span>
+            </div>
+            <div class="relative flex-1 min-h-0">
+                <canvas id="chunkingChart"></canvas>
+            </div>
+        </div>
+
+        <!-- RAG vs Fine-Tuned Chart -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col h-[350px]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wide">Đối sánh RAG vs Fine-tuned</h3>
+                <span class="text-xs text-gray-400">So sánh chỉ số</span>
+            </div>
+            <div class="relative flex-1 min-h-0">
+                <canvas id="pipelineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historical Trends Line Chart -->
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-[320px] flex flex-col">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wide mb-4">Tiến trình nâng cấp chất lượng (Lịch sử Benchmark)</h3>
+        <div class="relative flex-1 min-h-0">
+            <canvas id="trendsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Leaderboard / Filterable Table -->
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col space-y-4">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <h3 class="text-lg font-bold text-gray-800">Bảng xếp hạng cấu hình tối ưu</h3>
+            
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <!-- Search -->
+                <div class="relative w-full sm:w-48">
+                    <input type="text" id="tableSearch" placeholder="Tìm cấu hình..." oninput="applyFilters()" class="w-full bg-gray-50 border border-gray-200 text-xs rounded-xl pl-8 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                    <i class="fa-solid fa-magnifying-glass text-gray-400 absolute left-3 top-3.5 text-xs"></i>
+                </div>
+                
+                <!-- Embedding Filter -->
+                <select id="filterEmbedding" onchange="applyFilters()" class="bg-gray-50 border border-gray-200 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    <option value="">-- Mọi Embedding --</option>
+                    <option value="multilingual-e5-base">multilingual-e5-base</option>
+                    <option value="text-embedding-3-small">text-embedding-3-small</option>
+                    <option value="PhoBERT-base">PhoBERT-base</option>
+                    <option value="bge-m3">bge-m3</option>
+                </select>
+
+                <!-- Chunking Filter -->
+                <select id="filterChunking" onchange="applyFilters()" class="bg-gray-50 border border-gray-200 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    <option value="">-- Mọi Chunking --</option>
+                    <option value="FixedSize">FixedSize</option>
+                    <option value="Paragraph">Paragraph</option>
+                    <option value="Semantic">Semantic</option>
+                </select>
+
+                <!-- Pipeline Filter -->
+                <select id="filterPipeline" onchange="applyFilters()" class="bg-gray-50 border border-gray-200 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    <option value="">-- Mọi Kiến trúc --</option>
+                    <option value="RAG">RAG</option>
+                    <option value="FineTuned">FineTuned</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="overflow-x-auto rounded-2xl border border-gray-100">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 text-gray-400 text-xs font-semibold uppercase border-b border-gray-100">
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('rank')">Hạng <i class="fa-solid fa-sort ml-1"></i></th>
+                        <th class="p-4">Cấu hình</th>
+                        <th class="p-4">Embedding / Chunking / Pipeline</th>
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('faithfulness')">Faithfulness <i class="fa-solid fa-sort ml-1"></i></th>
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('relevancy')">Relevancy <i class="fa-solid fa-sort ml-1"></i></th>
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('precision')">Precision <i class="fa-solid fa-sort ml-1"></i></th>
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('recall')">Recall <i class="fa-solid fa-sort ml-1"></i></th>
+                        <th class="p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="setSort('overall')">Overall <i class="fa-solid fa-sort ml-1"></i></th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody" class="text-sm text-gray-700 divide-y divide-gray-50">
+                    <tr>
+                        <td colspan="8" class="p-8 text-center text-gray-400">Không tìm thấy dữ liệu benchmark nào. Nhấn "Bắt đầu Benchmark" để chạy.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <script>
-        let benchmarkChart = null;
+        let rawRuns = [];
+        let filteredRuns = [];
+        let sortField = 'overall';
+        let sortAsc = false;
+
+        // Chart instances
+        let embeddingChart = null;
+        let chunkingChart = null;
+        let pipelineChart = null;
+        let trendsChart = null;
 
         async function startBenchmark() {
             try {
@@ -60,86 +206,286 @@
                 
                 const statusDiv = document.getElementById('benchmarkStatus');
                 const statusText = document.getElementById('benchmarkStatusText');
+                const progressBar = document.getElementById('benchmarkProgressBar');
                 
                 statusDiv.classList.remove('hidden');
                 statusText.textContent = result.message || 'Đang chuẩn bị chạy benchmark...';
+                progressBar.style.width = '5%';
             } catch (err) {
                 alert("Lỗi khi khởi động benchmark.");
             }
         }
 
-        async function loadSummary() {
+        async function loadData() {
             try {
+                // Get all test questions count
+                const questionsRes = await fetch('/api/test-questions');
+                const questions = await questionsRes.json();
+                document.getElementById('totalQuestions').textContent = questions.length;
+
+                // Get summary
                 const res = await fetch('/api/benchmark/summary');
-                const runs = await res.json();
+                rawRuns = await res.json();
                 
-                if (runs.length === 0) return;
+                if (rawRuns.length === 0) return;
 
-                // Update Cards with latest run
-                const latest = runs[0];
-                document.getElementById('scoreFaithfulness').textContent = latest.avgFaithfulness.toFixed(2);
-                document.getElementById('scoreRelevancy').textContent = latest.avgAnswerRelevancy.toFixed(2);
-                document.getElementById('scorePrecision').textContent = latest.avgContextPrecision.toFixed(2);
-                document.getElementById('scoreOverall').textContent = latest.overallScore.toFixed(2);
+                // Filter & Sort
+                applyFilters();
 
-                // Draw Chart
-                updateChart(runs);
+                // Compute Overview Card metrics
+                document.getElementById('totalConfigs').textContent = rawRuns.length;
+                
+                // Find Best config based on OverallScore
+                let best = rawRuns[0];
+                for (let r of rawRuns) {
+                    if (r.overallScore > best.overallScore) best = r;
+                }
+                document.getElementById('bestConfig').textContent = best.name;
+                document.getElementById('scoreOverall').textContent = best.overallScore.toFixed(2);
+
+                // Render Charts
+                renderCharts();
             } catch (err) {
-                console.error("Lỗi tải summary:", err);
+                console.error("Lỗi tải dữ liệu Dashboard:", err);
             }
         }
 
-        function updateChart(runs) {
-            // reverse to show chronological order
-            const chronological = [...runs].reverse();
-            const labels = chronological.map(r => r.name);
-            const dataOverall = chronological.map(r => r.overallScore);
+        function average(arr) {
+            if (arr.length === 0) return 0;
+            return arr.reduce((a, b) => a + b, 0) / arr.length;
+        }
 
-            const ctx = document.getElementById('benchmarkChart').getContext('2d');
-            
-            if (benchmarkChart) {
-                benchmarkChart.destroy();
-            }
+        function renderCharts() {
+            // Chart 1: Embedding Models Comparison
+            const embedModels = ['multilingual-e5-base', 'text-embedding-3-small', 'PhoBERT-base', 'bge-m3'];
+            const metrics = {
+                faithfulness: embedModels.map(m => average(rawRuns.filter(r => r.embeddingModel === m).map(r => r.avgFaithfulness))),
+                relevancy: embedModels.map(m => average(rawRuns.filter(r => r.embeddingModel === m).map(r => r.avgAnswerRelevancy))),
+                precision: embedModels.map(m => average(rawRuns.filter(r => r.embeddingModel === m).map(r => r.avgContextPrecision))),
+                recall: embedModels.map(m => average(rawRuns.filter(r => r.embeddingModel === m).map(r => r.avgContextRecall)))
+            };
 
-            benchmarkChart = new Chart(ctx, {
-                type: 'line',
+            const ctxEmbed = document.getElementById('embeddingChart').getContext('2d');
+            if (embeddingChart) embeddingChart.destroy();
+            embeddingChart = new Chart(ctxEmbed, {
+                type: 'bar',
                 data: {
-                    labels: labels,
+                    labels: ['E5', '3-Small', 'PhoBERT', 'BGE-M3'],
+                    datasets: [
+                        { label: 'Faithfulness', data: metrics.faithfulness, backgroundColor: '#3B82F6' },
+                        { label: 'Relevancy', data: metrics.relevancy, backgroundColor: '#10B981' },
+                        { label: 'Precision', data: metrics.precision, backgroundColor: '#F59E0B' },
+                        { label: 'Recall', data: metrics.recall, backgroundColor: '#8B5CF6' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+                    scales: { y: { min: 0, max: 1 } }
+                }
+            });
+
+            // Chart 2: Chunking Strategies Comparison
+            const chunkStrats = ['FixedSize', 'Paragraph', 'Semantic'];
+            const chunkScores = chunkStrats.map(s => average(rawRuns.filter(r => r.chunkingStrategy === s).map(r => r.overallScore)));
+
+            const ctxChunk = document.getElementById('chunkingChart').getContext('2d');
+            if (chunkingChart) chunkingChart.destroy();
+            chunkingChart = new Chart(ctxChunk, {
+                type: 'bar',
+                data: {
+                    labels: chunkStrats,
                     datasets: [{
-                        label: 'Tổng điểm (Overall)',
-                        data: dataOverall,
-                        borderColor: '#3B82F6', // blue-500
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        borderWidth: 3,
-                        pointBackgroundColor: '#fff',
-                        pointBorderColor: '#3B82F6',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        fill: true,
-                        tension: 0.4
+                        label: 'Overall Score',
+                        data: chunkScores,
+                        backgroundColor: ['#6366F1', '#EC4899', '#14B8A6'],
+                        borderRadius: 8
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: 1,
-                            grid: {
-                                color: '#F3F4F6'
-                            }
+                    plugins: { legend: { display: false } },
+                    scales: { y: { min: 0, max: 1 } }
+                }
+            });
+
+            // Chart 3: Pipeline Comparison
+            const ragRuns = rawRuns.filter(r => r.pipelineType === 'RAG');
+            const ftRuns = rawRuns.filter(r => r.pipelineType === 'FineTuned');
+
+            const ctxPipe = document.getElementById('pipelineChart').getContext('2d');
+            if (pipelineChart) pipelineChart.destroy();
+            pipelineChart = new Chart(ctxPipe, {
+                type: 'radar',
+                data: {
+                    labels: ['Faithfulness', 'Relevancy', 'Precision', 'Recall', 'Overall'],
+                    datasets: [
+                        {
+                            label: 'RAG Architecture',
+                            data: [
+                                average(ragRuns.map(r => r.avgFaithfulness)),
+                                average(ragRuns.map(r => r.avgAnswerRelevancy)),
+                                average(ragRuns.map(r => r.avgContextPrecision)),
+                                average(ragRuns.map(r => r.avgContextRecall)),
+                                average(ragRuns.map(r => r.overallScore))
+                            ],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2
                         },
-                        x: {
-                            grid: {
-                                display: false
-                            }
+                        {
+                            label: 'Fine-tuned Model',
+                            data: [
+                                average(ftRuns.map(r => r.avgFaithfulness)),
+                                average(ftRuns.map(r => r.avgAnswerRelevancy)),
+                                average(ftRuns.map(r => r.avgContextPrecision)),
+                                average(ftRuns.map(r => r.avgContextRecall)),
+                                average(ftRuns.map(r => r.overallScore))
+                            ],
+                            borderColor: '#EF4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 2
                         }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+                    scales: { r: { min: 0, max: 1, ticks: { display: false } } }
+                }
+            });
+
+            // Chart 4: Historical Trends
+            const chronological = [...rawRuns].reverse();
+            const labels = chronological.map(r => r.name.length > 25 ? r.name.substring(0,25)+'...' : r.name);
+            const overallTrend = chronological.map(r => r.overallScore);
+
+            const ctxTrends = document.getElementById('trendsChart').getContext('2d');
+            if (trendsChart) trendsChart.destroy();
+            trendsChart = new Chart(ctxTrends, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Chất lượng hệ thống (Overall Score)',
+                        data: overallTrend,
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#10B981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0.3, max: 1, grid: { color: '#F3F4F6' } },
+                        x: { display: false }
                     }
                 }
+            });
+        }
+
+        function setSort(field) {
+            if (sortField === field) {
+                sortAsc = !sortAsc;
+            } else {
+                sortField = field;
+                sortAsc = false;
+            }
+            renderLeaderboard();
+        }
+
+        function applyFilters() {
+            const query = document.getElementById('tableSearch').value.toLowerCase();
+            const embed = document.getElementById('filterEmbedding').value;
+            const chunk = document.getElementById('filterChunking').value;
+            const pipe = document.getElementById('filterPipeline').value;
+
+            filteredRuns = rawRuns.filter(r => {
+                const matchesSearch = r.name.toLowerCase().includes(query);
+                const matchesEmbed = !embed || r.embeddingModel === embed;
+                const matchesChunk = !chunk || r.chunkingStrategy === chunk;
+                const matchesPipe = !pipe || r.pipelineType === pipe;
+                return matchesSearch && matchesEmbed && matchesChunk && matchesPipe;
+            });
+
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboardBody');
+            
+            if (filteredRuns.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400">Không tìm thấy cấu hình nào khớp bộ lọc.</td></tr>`;
+                return;
+            }
+
+            // Map ranks based on original sorted score
+            const sortedByScore = [...rawRuns].sort((a,b) => b.overallScore - a.overallScore);
+            
+            // Apply current sorting
+            const sorted = [...filteredRuns].sort((a, b) => {
+                let valA, valB;
+                switch(sortField) {
+                    case 'rank':
+                        valA = sortedByScore.indexOf(a);
+                        valB = sortedByScore.indexOf(b);
+                        break;
+                    case 'faithfulness': valA = a.avgFaithfulness; valB = b.avgFaithfulness; break;
+                    case 'relevancy': valA = a.avgAnswerRelevancy; valB = b.avgAnswerRelevancy; break;
+                    case 'precision': valA = a.avgContextPrecision; valB = b.avgContextPrecision; break;
+                    case 'recall': valA = a.avgContextRecall; valB = b.avgContextRecall; break;
+                    default: valA = a.overallScore; valB = b.overallScore; break;
+                }
+                return sortAsc ? valA - valB : valB - valA;
+            });
+
+            tbody.innerHTML = '';
+            sorted.forEach(r => {
+                const rank = sortedByScore.indexOf(r) + 1;
+                
+                // Badges
+                let pipeBadge = r.pipelineType === 'RAG' 
+                    ? `<span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-lg text-2xs font-bold border border-blue-100">RAG</span>`
+                    : `<span class="bg-rose-50 text-rose-600 px-2 py-0.5 rounded-lg text-2xs font-bold border border-rose-100">FT</span>`;
+
+                let embedBadge = `<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-2xs font-medium">${r.embeddingModel}</span>`;
+                
+                let chunkBadge = '';
+                if (r.chunkingStrategy === 'Semantic') {
+                    chunkBadge = `<span class="bg-teal-50 text-teal-600 px-2 py-0.5 rounded-lg text-2xs font-bold border border-teal-100">Semantic</span>`;
+                } else if (r.chunkingStrategy === 'Paragraph') {
+                    chunkBadge = `<span class="bg-pink-50 text-pink-600 px-2 py-0.5 rounded-lg text-2xs font-bold border border-pink-100">Paragraph</span>`;
+                } else {
+                    chunkBadge = `<span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-lg text-2xs font-bold border border-indigo-100">FixedSize</span>`;
+                }
+
+                // Overall score styles
+                let scoreColor = "text-emerald-500 font-extrabold";
+                if (r.overallScore < 0.7) scoreColor = "text-amber-500 font-semibold";
+                if (r.overallScore < 0.55) scoreColor = "text-red-500 font-normal";
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="p-4 font-bold text-gray-500">#${rank}</td>
+                        <td class="p-4 font-extrabold text-gray-800">${r.name}</td>
+                        <td class="p-4"><div class="flex items-center gap-1.5">${embedBadge} ${chunkBadge} ${pipeBadge}</div></td>
+                        <td class="p-4">${r.avgFaithfulness.toFixed(3)}</td>
+                        <td class="p-4">${r.avgAnswerRelevancy.toFixed(3)}</td>
+                        <td class="p-4">${r.avgContextPrecision.toFixed(3)}</td>
+                        <td class="p-4">${r.avgContextRecall.toFixed(3)}</td>
+                        <td class="p-4 ${scoreColor} text-base">${r.overallScore.toFixed(3)}</td>
+                    </tr>
+                `;
             });
         }
 
@@ -148,24 +494,48 @@
             .withUrl("/hubs/progress")
             .build();
 
-        connection.on("JobProgress", function (jobId, progress, status) {
+        connection.on("ReceiveProgress", function (jobId, progress, status) {
             const statusDiv = document.getElementById('benchmarkStatus');
             const statusText = document.getElementById('benchmarkStatusText');
+            const progressBar = document.getElementById('benchmarkProgressBar');
             
             statusDiv.classList.remove('hidden');
-            statusText.textContent = `Job ${jobId}: ${progress}% - ${status}`;
+            statusText.textContent = `Tiến trình: ${progress}% — ${status}`;
+            progressBar.style.width = `${progress}%`;
+        });
+
+        connection.on("JobCompleted", function (jobId, message) {
+            const statusDiv = document.getElementById('benchmarkStatus');
+            const statusText = document.getElementById('benchmarkStatusText');
+            const progressBar = document.getElementById('benchmarkProgressBar');
             
-            if (progress === 100) {
-                setTimeout(() => {
-                    statusDiv.classList.add('hidden');
-                    loadSummary();
-                }, 2000);
-            }
+            progressBar.style.width = '100%';
+            statusText.textContent = `✅ ${message}`;
+            
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+                loadData();
+            }, 3000);
+        });
+
+        connection.on("JobFailed", function (jobId, error) {
+            const statusDiv = document.getElementById('benchmarkStatus');
+            const statusText = document.getElementById('benchmarkStatusText');
+            const progressBar = document.getElementById('benchmarkProgressBar');
+            
+            progressBar.classList.replace('bg-blue-600', 'bg-red-500');
+            statusText.textContent = `❌ Lỗi: ${error}`;
+            
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+                progressBar.classList.replace('bg-red-500', 'bg-blue-600');
+                loadData();
+            }, 5000);
         });
 
         connection.start().catch(err => console.error(err));
 
-        // Initial load
-        loadSummary();
+        // Load initial data
+        loadData();
     </script>
 }

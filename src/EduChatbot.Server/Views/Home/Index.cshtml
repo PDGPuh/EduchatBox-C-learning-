@@ -15,8 +15,8 @@
                 <div class="border-2 border-dashed border-blue-200 rounded-3xl p-10 w-full text-center hover:bg-blue-50 transition-colors cursor-pointer" onclick="document.getElementById('fileInput').click()">
                     <img src="/images/upload_cloud.png" alt="Upload" class="w-24 h-24 mx-auto mb-4" onerror="this.style.display='none'" />
                     <p class="text-gray-600 font-semibold text-lg mb-1">Kéo thả file vào đây hoặc nhấn để chọn file</p>
-                    <p class="text-gray-400 text-sm">Hỗ trợ định dạng .PDF, .TXT (Tối đa 10MB)</p>
-                    <input type="file" id="fileInput" name="file" class="hidden" accept=".pdf,.txt" onchange="updateFileName()" />
+                    <p class="text-gray-400 text-sm">Hỗ trợ định dạng .PDF, .TXT, .DOCX, .PPTX (Tối đa 10MB)</p>
+                    <input type="file" id="fileInput" name="file" class="hidden" accept=".pdf,.txt,.docx,.pptx" onchange="updateFileName()" />
                 </div>
             </div>
             
@@ -91,11 +91,25 @@
                     const sizeKb = (doc.fileSizeBytes / 1024).toFixed(1);
                     const date = new Date(doc.uploadedAt).toLocaleString('vi-VN');
                     
+                    const ext = doc.originalFileName.split('.').pop().toLowerCase();
+                    let iconClass = "fa-file-pdf";
+                    let iconBg = "bg-red-50 text-red-500";
+                    if (ext === "docx" || ext === "doc") {
+                        iconClass = "fa-file-word";
+                        iconBg = "bg-blue-50 text-blue-500";
+                    } else if (ext === "pptx" || ext === "ppt") {
+                        iconClass = "fa-file-powerpoint";
+                        iconBg = "bg-orange-50 text-orange-500";
+                    } else if (ext === "txt") {
+                        iconClass = "fa-file-lines";
+                        iconBg = "bg-gray-100 text-gray-500";
+                    }
+
                     tbody.innerHTML += `
                         <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                             <td class="py-4 flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500">
-                                    <i class="fa-solid fa-file-pdf"></i>
+                                <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center">
+                                    <i class="fa-solid ${iconClass}"></i>
                                 </div>
                                 <span class="font-medium truncate max-w-xs">${doc.originalFileName}</span>
                             </td>

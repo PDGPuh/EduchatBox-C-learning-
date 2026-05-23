@@ -9,8 +9,7 @@ using EduChatbot.Server.Workers;
 var builder = WebApplication.CreateBuilder(args);
 
 // ===== CONFIG =====
-var geminiApiKey = builder.Configuration["Gemini:ApiKey"]
-    ?? throw new Exception("Gemini:ApiKey is missing in appsettings.json!");
+var geminiApiKey = builder.Configuration["Gemini:ApiKey"] ?? "";
 
 var openRouterApiKey = builder.Configuration["OpenRouter:ApiKey"]
     ?? throw new Exception("OpenRouter:ApiKey is missing!");
@@ -24,7 +23,13 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 builder.Services.AddSingleton<IDocumentParserService, RealDocumentParserService>();
 builder.Services.AddSingleton<IChunkingService, ChunkingService>();
 builder.Services.AddSingleton<IEmbeddingService>(sp =>
-    new GeminiEmbeddingService(geminiApiKey, sp.GetRequiredService<ILogger<GeminiEmbeddingService>>()));
+{
+    if (string.IsNullOrEmpty(geminiApiKey) || geminiApiKey == "YOUR_GEMINI_API_KEY_HERE")
+    {
+        return new MockEmbeddingService("text-embedding-3-small", 123);
+    }
+    return new GeminiEmbeddingService(geminiApiKey, sp.GetRequiredService<ILogger<GeminiEmbeddingService>>());
+});
 builder.Services.AddSingleton<IVectorStoreService, VectorStoreService>();
 builder.Services.AddScoped<IRagPipelineService>(sp =>
     new OpenRouterRagPipelineService(
@@ -92,8 +97,8 @@ app.MapPost("/api/documents/upload", async (HttpRequest request, AppDbContext db
 
     // Validate file type
     var ext = Path.GetExtension(file.FileName).ToLower();
-    if (ext != ".pdf" && ext != ".txt")
-        return Results.BadRequest($"Định dạng '{ext}' không được hỗ trợ. Chỉ chấp nhận .pdf hoặc .txt");
+    if (ext != ".pdf" && ext != ".txt" && ext != ".docx" && ext != ".pptx")
+        return Results.BadRequest($"Định dạng '{ext}' không được hỗ trợ. Chỉ chấp nhận .pdf, .txt, .docx hoặc .pptx");
 
     // Save file to disk
     var savedFileName = $"{Guid.NewGuid()}{ext}";
